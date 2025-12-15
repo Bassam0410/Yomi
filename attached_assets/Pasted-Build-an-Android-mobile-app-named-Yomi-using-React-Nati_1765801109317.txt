@@ -1,0 +1,288 @@
+Build an Android mobile app named “Yomi” using React Native with Expo.
+The app is a smart reminder app that uses time, location, and travel distance to send intelligent notifications.
+Focus on functionality first, but also implement the described UX structure, navigation, and color theme.
+
+🔹 Core App Purpose
+
+Yomi helps users manage appointments by:
+
+Sending a reminder 24 hours before
+
+Calculating travel distance and time
+
+Sending a “leave now” reminder
+
+Detecting if the user is late based on location
+
+Supporting saved places and task history
+
+🔹 Global Settings (Stored Locally)
+
+Save home location once (manual or current location)
+
+Default early-arrival buffer (5 or 10 minutes)
+
+Language setting: English / Arabic (UI only)
+
+Location permission used only when needed
+
+Internet required for live calculations; fallback to last saved data if offline
+
+🔹 Task Creation
+
+Each task includes:
+
+Required
+
+Task title
+
+Date & time
+
+Destination location:
+
+Enter address/postcode
+
+Use current location
+
+Select from Saved Places
+
+Optional
+
+Notes/comments (displayed in all reminders)
+
+Tasks can be created months in advance.
+
+🔹 Saved Places
+
+Allow users to save reusable locations (GP, dentist, hospital, office, etc.)
+
+Saved Place includes:
+
+Place name
+
+Location
+
+Optional notes
+
+Saved places can exist without tasks
+
+When creating a task, selecting a Saved Place auto-fills the destination
+
+Editing or deleting a saved place does not break existing tasks
+
+🔹 Reminder & Logic Flow
+1️⃣ 24-Hour Reminder
+
+Triggered exactly 24 hours before task time
+
+Notification includes:
+
+Task title
+
+Notes/comments
+
+When opened, the app asks the user to select transport:
+
+Walk
+
+Drive
+
+Public transport
+
+After selection:
+
+Calculate distance from home to destination
+
+Calculate average travel time
+
+Cache results locally
+
+2️⃣ Day-of Recalculation
+
+On task day:
+
+Recalculate distance and travel time
+
+Apply early-arrival buffer
+
+Calculate:
+
+leave_time = appointment_time − travel_time − buffer
+
+
+If internet fails, use cached data
+
+3️⃣ Leave-Now Reminder
+
+Sent at calculated leave time
+
+Notification shows:
+
+Task title
+
+Distance
+
+Travel time
+
+Early-arrival buffer
+
+Notes/comments
+
+Include an “I’ve left” button to cancel late detection
+
+4️⃣ Late Detection
+
+After leave-now reminder:
+
+Wait 25% of total travel time
+
+Check location once
+
+If user is still at home:
+
+Send late warning notification
+
+No continuous tracking (battery efficient)
+
+🔹 Task Storage & History
+
+Active tasks stored locally
+
+Completed tasks retained for 30 days only
+
+Automatically delete tasks older than 30 days
+
+History screen:
+
+🟢 Green border = completed on time
+
+🔴 Red border = late detected
+
+🔹 Navigation (UX)
+
+Use a Bottom Tab Bar with:
+
+Home
+
+Saved Places
+
+History
+
+Settings
+
+🔹 Home Screen UX
+
+Show all tasks in a list or grid view
+
+Static floating “+” button for task creation
+
+Tapping a task opens:
+
+Full details
+
+Notes
+
+Distance/time (if available)
+
+Edit option
+
+🔹 Saved Places UX
+
+Same list/grid layout as Home
+
+Tap a place to:
+
+View full details
+
+Edit place
+
+Use it for a new task
+
+🔹 History UX
+
+Same layout as Home
+
+Tasks visually marked:
+
+Green border → completed successfully
+
+Red border → delayed (late detection triggered)
+
+🔹 Settings Screen
+
+Change app language (English / Arabic – UI only)
+
+Edit home location
+
+Set early-arrival buffer
+
+Notification preferences
+
+Accessibility:
+
+Text scaling
+
+High contrast mode
+
+🎨 UI Theme & Colors
+
+App Name: Yomi
+
+Primary Colors
+
+#203a54
+
+#2c5364
+
+#325b2e
+
+Home Screen Gradient
+
+linear-gradient(
+  135deg,
+  #07503d,
+  #152b35,
+  #203a43,
+  #203a54,
+  #2c5364,
+  #325b2e
+)
+
+
+Text Colors
+
+Primary text: #f5f5f5
+
+Secondary text: #e0e0e0
+
+Accent / Action Color
+
+#00c1b2 or #ffe066
+
+Design Guidelines
+
+Modern, minimal
+
+Rounded cards and buttons
+
+Large touch targets (accessible)
+
+Consistent layout across Home, Saved Places, History
+
+🔹 Technical Notes
+
+Use Expo APIs for:
+
+Notifications
+
+Location
+
+Local storage
+
+Cache distance/time calculations
+
+Avoid unnecessary background tasks
+
+Battery-efficient location usage
+
+Deliver a working Expo React Native project structured cleanly and ready to be built into an Android app.
