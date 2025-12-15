@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { InsertTask } from "@shared/schema";
 import { toast } from "sonner";
+import { MapPin, Loader2, Navigation } from "lucide-react";
 
 interface CreateTaskDialogProps {
   open: boolean;
@@ -16,12 +18,18 @@ interface CreateTaskDialogProps {
 
 export default function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) {
   const queryClient = useQueryClient();
+  const [isGettingLocation, setIsGettingLocation] = useState(false);
   const [formData, setFormData] = useState({
     title: "",
     date: "",
     time: "",
     location: "",
     notes: "",
+  });
+
+  const { data: places = [] } = useQuery({
+    queryKey: ["places"],
+    queryFn: api.places.getAll,
   });
 
   const createMutation = useMutation({
@@ -36,6 +44,36 @@ export default function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialo
       toast.error("Failed to create task");
     },
   });
+
+  const handleUseCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      toast.error("Geolocation is not supported by your browser");
+      return;
+    }
+
+    setIsGettingLocation(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        setFormData({ ...formData, location: `${latitude.toFixed(6)}, ${longitude.toFixed(6)}` });
+        setIsGettingLocation(false);
+        toast.success("Location detected!");
+      },
+      (error) => {
+        setIsGettingLocation(false);
+        toast.error("Unable to get your location. Please enter manually.");
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  const handleSelectSavedPlace = (placeId: string) => {
+    const place = places.find(p => p.id.toString() === placeId);
+    if (place) {
+      setFormData({ ...formData, location: place.address });
+      toast.success(`Selected: ${place.name}`);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,12 +100,15 @@ export default function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-card border border-white/10 text-foreground max-w-md">
+      <DialogContent className="bg-card border border-white/10 text-foreground max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl font-display text-white">Create New Task</DialogTitle>
+          <DialogDescription className="text-muted-foreground">
+            Add an appointment or reminder with location details.
+          </DialogDescription>
         </DialogHeader>
         
-        <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+        <form onSubmit={handleSubmit} className="space-y-4 mt-2">
           <div>
             <Label htmlFor="title" className="text-sm text-muted-foreground">Title *</Label>
             <Input
@@ -108,14 +149,53 @@ export default function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialo
             </div>
           </div>
 
-          <div>
-            <Label htmlFor="location" className="text-sm text-muted-foreground">Location *</Label>
+          {/* Location Section */}
+          <div className="space-y-3">
+            <Label className="text-sm text-muted-foreground">Location *</Label>
+            
+            {/* Quick Location Options */}
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleUseCurrentLocation}
+                disabled={isGettingLocation}
+                className="flex-1 text-xs"
+                data-testid="button-use-current-location"
+              >
+                {isGettingLocation ? (
+                  <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                ) : (
+                  <Navigation className="h-3 w-3 mr-1" />
+                )}
+                Current Location
+              </Button>
+              
+              {places.length > 0 && (
+                <Select onValueChange={handleSelectSavedPlace}>
+                  <SelectTrigger className="flex-1 text-xs bg-background/50 border-white/10" data-testid="select-saved-place">
+                    <MapPin className="h-3 w-3 mr-1" />
+                    <SelectValue placeholder="Saved Place" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {places.map(place => (
+                      <SelectItem key={place.id} value={place.id.toString()}>
+                        {place.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+
+            {/* Manual Location Input */}
             <Input
               id="location"
               value={formData.location}
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-              placeholder="123 Main St, City"
-              className="mt-1 bg-background/50 border-white/10"
+              placeholder="Or enter address manually..."
+              className="bg-background/50 border-white/10"
               data-testid="input-task-location"
               required
             />
