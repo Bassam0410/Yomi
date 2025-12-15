@@ -45,7 +45,9 @@ export const insertUserSchema = createInsertSchema(users).pick({
   password: true,
 });
 
-export const insertTaskSchema = createInsertSchema(tasks).omit({
+export const insertTaskSchema = createInsertSchema(tasks, {
+  date: z.coerce.date(),
+}).omit({
   id: true,
   createdAt: true,
 });
