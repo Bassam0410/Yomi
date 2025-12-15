@@ -4,6 +4,35 @@ import { storage } from "./storage";
 import { insertTaskSchema, insertSavedPlaceSchema, insertSettingsSchema } from "@shared/schema";
 import { fromError } from "zod-validation-error";
 
+function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon/2) * Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+
+function parseCoordinates(location: string): { lat: number, lon: number } | null {
+  const coordMatch = location.match(/(-?\d+\.?\d*),\s*(-?\d+\.?\d*)/);
+  if (coordMatch) {
+    return { lat: parseFloat(coordMatch[1]), lon: parseFloat(coordMatch[2]) };
+  }
+  return null;
+}
+
+function estimateTravelTime(distanceKm: number, mode: string = "drive"): number {
+  const speeds: Record<string, number> = {
+    drive: 40,
+    walk: 5,
+    transit: 25,
+  };
+  const speed = speeds[mode] || speeds.drive;
+  return Math.ceil((distanceKm / speed) * 60);
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -65,6 +94,42 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ error: "Failed to delete task" });
+    }
+  });
+
+  app.post("/api/tasks/:id/calculate-travel", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { origin, destination, mode = "drive" } = req.body;
+      
+      if (!origin || !destination) {
+        return res.status(400).json({ error: "Origin and destination required" });
+      }
+
+      const originCoords = parseCoordinates(origin);
+      const destCoords = parseCoordinates(destination);
+
+      if (!originCoords || !destCoords) {
+        return res.status(400).json({ 
+          error: "Locations must be in coordinate format (lat, lon). Use current location button to get coordinates." 
+        });
+      }
+
+      const distanceKm = calculateDistance(
+        originCoords.lat, originCoords.lon,
+        destCoords.lat, destCoords.lon
+      );
+      const travelMinutes = estimateTravelTime(distanceKm, mode);
+
+      const task = await storage.updateTask(id, {
+        distance: `${distanceKm.toFixed(1)} km`,
+        travelTime: `${travelMinutes} min`,
+        transportMode: mode,
+      });
+
+      res.json(task);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to calculate travel" });
     }
   });
 

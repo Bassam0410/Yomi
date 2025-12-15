@@ -1,11 +1,15 @@
 import MobileLayout from "@/components/MobileLayout";
 import TaskCard from "@/components/TaskCard";
 import EmptyState from "@/components/EmptyState";
+import TaskDetailDialog from "@/components/TaskDetailDialog";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { useState } from "react";
 import { Task } from "@shared/schema";
 
 export default function History() {
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+
   const { data: allTasks = [], isLoading } = useQuery({
     queryKey: ["tasks"],
     queryFn: api.tasks.getAll,
@@ -27,10 +31,20 @@ export default function History() {
           <EmptyState message="No completed tasks yet. Your task history will appear here." />
         ) : (
           tasks.map((task: Task) => (
-            <TaskCard key={task.id} task={task} />
+            <TaskCard 
+              key={task.id} 
+              task={task} 
+              onClick={() => setSelectedTask(task)}
+            />
           ))
         )}
       </div>
+
+      <TaskDetailDialog
+        task={selectedTask}
+        open={!!selectedTask}
+        onOpenChange={(open) => !open && setSelectedTask(null)}
+      />
     </MobileLayout>
   );
 }
