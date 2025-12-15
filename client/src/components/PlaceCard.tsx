@@ -1,4 +1,4 @@
-import { SavedPlace } from "@/lib/mockData";
+import { SavedPlace } from "@shared/schema";
 import { Home, Briefcase, MapPin, MoreHorizontal } from "lucide-react";
 
 interface PlaceCardProps {

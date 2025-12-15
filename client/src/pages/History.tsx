@@ -1,10 +1,17 @@
 import MobileLayout from "@/components/MobileLayout";
 import TaskCard from "@/components/TaskCard";
-import { MOCK_TASKS } from "@/lib/mockData";
-import { useState } from "react";
+import EmptyState from "@/components/EmptyState";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { Task } from "@shared/schema";
 
 export default function History() {
-  const [tasks] = useState(MOCK_TASKS.filter(t => t.status !== "pending"));
+  const { data: allTasks = [], isLoading } = useQuery({
+    queryKey: ["tasks"],
+    queryFn: api.tasks.getAll,
+  });
+
+  const tasks = allTasks.filter((t: Task) => t.status !== "pending");
 
   return (
     <MobileLayout>
@@ -14,9 +21,15 @@ export default function History() {
       </header>
 
       <div className="space-y-2">
-        {tasks.map(task => (
-          <TaskCard key={task.id} task={task} />
-        ))}
+        {isLoading ? (
+          <div className="text-center text-muted-foreground py-8">Loading history...</div>
+        ) : tasks.length === 0 ? (
+          <EmptyState message="No completed tasks yet. Your task history will appear here." />
+        ) : (
+          tasks.map((task: Task) => (
+            <TaskCard key={task.id} task={task} />
+          ))
+        )}
       </div>
     </MobileLayout>
   );

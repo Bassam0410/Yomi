@@ -1,27 +1,57 @@
 import MobileLayout from "@/components/MobileLayout";
 import TaskCard from "@/components/TaskCard";
-import { MOCK_TASKS } from "@/lib/mockData";
+import EmptyState from "@/components/EmptyState";
+import CreateTaskDialog from "@/components/CreateTaskDialog";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import { useState } from "react";
+import { Task } from "@shared/schema";
 
 export default function Home() {
-  const [tasks] = useState(MOCK_TASKS.filter(t => t.status === "pending"));
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  
+  const { data: allTasks = [], isLoading } = useQuery({
+    queryKey: ["tasks"],
+    queryFn: api.tasks.getAll,
+  });
+
+  const tasks = allTasks.filter((t: Task) => t.status === "pending");
 
   return (
-    <MobileLayout>
+    <MobileLayout onFabClick={() => setIsCreateDialogOpen(true)}>
       <header className="mb-8 pt-4">
         <h1 className="text-3xl font-bold text-white font-display tracking-tight">
           Good Morning,
           <span className="block text-primary">Ready for today?</span>
         </h1>
-        <p className="text-muted-foreground mt-2 text-sm">You have {tasks.length} upcoming appointments.</p>
+        <p className="text-muted-foreground mt-2 text-sm">
+          {tasks.length > 0 ? `You have ${tasks.length} upcoming appointment${tasks.length !== 1 ? 's' : ''}.` : "No upcoming appointments"}
+        </p>
       </header>
 
       <div className="space-y-2">
-        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4 pl-1">Upcoming</h2>
-        {tasks.map(task => (
-          <TaskCard key={task.id} task={task} />
-        ))}
+        {isLoading ? (
+          <div className="text-center text-muted-foreground py-8">Loading tasks...</div>
+        ) : tasks.length === 0 ? (
+          <EmptyState
+            message="No tasks yet – add your first reminder."
+            actionText="Add Task"
+            onAction={() => setIsCreateDialogOpen(true)}
+          />
+        ) : (
+          <>
+            <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4 pl-1">Upcoming</h2>
+            {tasks.map((task: Task) => (
+              <TaskCard key={task.id} task={task} />
+            ))}
+          </>
+        )}
       </div>
+
+      <CreateTaskDialog 
+        open={isCreateDialogOpen} 
+        onOpenChange={setIsCreateDialogOpen}
+      />
     </MobileLayout>
   );
 }

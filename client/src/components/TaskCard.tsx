@@ -1,5 +1,5 @@
-import { Task } from "@/lib/mockData";
-import { Clock, MapPin, Navigation } from "lucide-react";
+import { Task } from "@shared/schema";
+import { Clock, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface TaskCardProps {
@@ -10,6 +10,11 @@ interface TaskCardProps {
 export default function TaskCard({ task, onClick }: TaskCardProps) {
   const isLate = task.status === "late";
   const isCompleted = task.status === "completed";
+
+  const formatDate = (date: Date | string) => {
+    const d = typeof date === "string" ? new Date(date) : date;
+    return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  };
 
   return (
     <div 
@@ -30,7 +35,7 @@ export default function TaskCard({ task, onClick }: TaskCardProps) {
           </h3>
           <p className="text-sm text-muted-foreground flex items-center gap-1.5 mt-1">
             <Clock className="h-3.5 w-3.5" />
-            {new Date(task.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} • {task.time}
+            {formatDate(task.date)} • {task.time}
           </p>
         </div>
         

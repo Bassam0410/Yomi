@@ -3,7 +3,12 @@ import { Home, MapPin, Clock, Settings, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import bgPattern from "@assets/generated_images/subtle_dark_modern_geometric_background_pattern.png";
 
-export default function MobileLayout({ children }: { children: React.ReactNode }) {
+interface MobileLayoutProps {
+  children: React.ReactNode;
+  onFabClick?: () => void;
+}
+
+export default function MobileLayout({ children, onFabClick }: MobileLayoutProps) {
   const [location] = useLocation();
 
   const navItems = [
@@ -27,8 +32,9 @@ export default function MobileLayout({ children }: { children: React.ReactNode }
         </main>
 
         {/* Floating Action Button (Only on Home) */}
-        {location === "/" && (
+        {location === "/" && onFabClick && (
           <button 
+            onClick={onFabClick}
             className="absolute bottom-24 right-6 h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-primary/90 hover:scale-105 transition-all duration-200 z-20"
             data-testid="fab-add-task"
           >
@@ -45,9 +51,9 @@ export default function MobileLayout({ children }: { children: React.ReactNode }
                 return (
                     <li key={item.path}>
                     <Link href={item.path}>
-                        <a 
+                        <div 
                         className={cn(
-                            "flex flex-col items-center gap-1 p-2 rounded-xl transition-all duration-200",
+                            "flex flex-col items-center gap-1 p-2 rounded-xl transition-all duration-200 cursor-pointer",
                             isActive 
                             ? "text-primary" 
                             : "text-muted-foreground hover:text-foreground"
@@ -61,7 +67,7 @@ export default function MobileLayout({ children }: { children: React.ReactNode }
                             )} 
                         />
                         <span className="text-[10px] font-medium">{item.label}</span>
-                        </a>
+                        </div>
                     </Link>
                     </li>
                 );

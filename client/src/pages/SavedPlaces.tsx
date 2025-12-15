@@ -1,9 +1,16 @@
 import MobileLayout from "@/components/MobileLayout";
 import PlaceCard from "@/components/PlaceCard";
-import { MOCK_PLACES } from "@/lib/mockData";
+import EmptyState from "@/components/EmptyState";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import { Plus } from "lucide-react";
 
 export default function SavedPlaces() {
+  const { data: places = [], isLoading } = useQuery({
+    queryKey: ["places"],
+    queryFn: api.places.getAll,
+  });
+
   return (
     <MobileLayout>
       <header className="mb-6 pt-4 flex justify-between items-center">
@@ -14,9 +21,15 @@ export default function SavedPlaces() {
       </header>
 
       <div className="space-y-1">
-        {MOCK_PLACES.map(place => (
-          <PlaceCard key={place.id} place={place} />
-        ))}
+        {isLoading ? (
+          <div className="text-center text-muted-foreground py-8">Loading places...</div>
+        ) : places.length === 0 ? (
+          <EmptyState message="No saved places yet. Add frequently visited locations for quick access." />
+        ) : (
+          places.map(place => (
+            <PlaceCard key={place.id} place={place} />
+          ))
+        )}
       </div>
     </MobileLayout>
   );
